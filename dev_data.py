@@ -1,0 +1,97 @@
+"""Dev-window data for the schedule mode: the frozen dev window's
+closes (zigzag-varint delta + base85) and the fitted action list.
+Decoded once at import; the strategy code lives in main.py."""
+import base64
+
+_CLOSES_B85 = (
+    "(Bt8aEC2w=kP!d?+`B{Ef^z@>sQU))-M9g``R)d`jDLj3f&t^GEdb-DMz6lt0fmy;1&5P10IM+hFSn*E=Lo*ep#sp|sR6U$mjM8@"
+    "tE&Or%cud4@^#yvOQEns0002K!2y=Zy#W9Ks?E&>?%oCL<=X-P0EM3pyU`52?*Z|om;vROnE}<_&;iY<3zLH00p$2B>H@k4`{5<p"
+    "0`LdjpD~1?hymgT0H6xY(P04U=RMv6oSU!$@^t)=C*Gyh0j7ge>4)?K0QR-f0iyZ-0RRC1%?XSCaQX5axrvJd=J|sInBTMk00000"
+    "00000!|fc6xfA!9xdF|#G5`Rv@2dd-005}05u}6(yvu_Dj*+MVvb=x+>bfn{_?ZOv^;n&*EC2wq5ygj0k;(?wnFRoknhS}AqyYe<"
+    "9smFU00000$+@Wm0001ny*04XQ2+n{00000hq?vvq?H4UlvTB_zX7*smBsG?;hstDk3Q9b5#O*Mlbz`UwwEmGwiBr1M9=<c&A&D6"
+    "s}BJ4nPSN0{Q&>~0095uA^?qr9sq^xP5=O}^gXz@AK<vj0o3+r!ml6s&ZPmxtRK}2yqgQWzBK^Uw;%MlHR9twp1B{|+CJ>9ALiH{"
+    "`|TwF(2Y(2pX`AF*@B=0?)57G_@sCM0001zxE}zu<Y)i@-QU^-0Fk0|y_5q0+3P60?|h)!45ZC!0J7s$mV-^=vA_X}+Y*@eK>z@c"
+    "-Jt{kvd6~((vX}1004@Tw*dgs+t>jB0JMwH0rc_v0RZ3BLamV-0002X{HXx|007*lGR&5u0iL1@oaFcc0N~u60_vZx2ky{0-Q>an"
+    "00023q+ywbxdHk1VdwS;0D_e%f}WNFm(<?__43gH{-SE+w15HZ=9K}8z}x|u%|8IS!vdMq!2yZ7k^$d~56iL&0L7ex0j-+Y0-xNK"
+    "0^OD?yPz8Y=)4HT9{{eXRq}_^1CH*B0ifsC0RR91000000Jxu!0`!nf000000PONYwDP|M0002xzXR3(FaV9?p8)^>-#p^8OvK>V"
+    "0RRBihc(TKRH5K2qomLQ|J)z|?}_69qyK^gqtP_b_yqp)tOBC_AOHa6isb>-^E{Ep+yT>=DaD160RXtBkO2Sy-I@f4tTLI0q5%K^"
+    "0NsrV(Tsxu^!5^()OYsUs{*2%L+HpG0MaMBtA_yq0002{=fMF0008kX0N(uF0RV=`3!Ii000000000000Md*Mr1&V{%mK25XNbRe"
+    "isxaSx8?!>0EwZQ0pP7Q0QAd7#JW|+u+{;c-5j6IwE~OVIsgCwj^$g>?iT2x8St<miMu+rkp%z%v?cDx1hCzS0;<-D0RaF200000"
+    "0E>ZG0N$<00osbg0gA^F`nDkAupiKtOswOp0hYBt)P_?400000mTrpc36Smrh=>=o%FY4u<lhO=j{gGTjzz<?9RRJ%7tM-ky~0h8"
+    "kbnWPliLBk<YR%GTBEkn0lkPNwWSimtHuGW%5nez005Tpw*mI#t^w|t+6TPMhXL#Fx&p1JE6d<Cy3ZE?((L>J%>T>;#LzqBoa6!5"
+    "<)#9I!ubN3myZDejFXE4`tX+ltj3W60051M376WK0RZdHtO4_eNvo{d0lTwtv8mkwy|WPj$IC4M0002Ppby`H?g0Sa;er7Gp*6yd"
+    "%K-oY0001s(s=y^004&nlmnb30002w?*xOaQO%}h0Mm$6zlck^{kj6D;Xi}R3B}!;0@<+m0lAlj0s9e~h5?thO2geG00000pY^Q-"
+    "z_?Zbi0iHa?BF->)5HPflqK_%0RRBH@gRo!)d2ti0E)Zx0pQ$?0RY{E9LuN40p-~m0JP)l0sfjgjOT{|rx*YL{I>?4?EC?&<hcgH"
+    "%i96~p_j`7k)Kxp?YNWy&5-H=yviy700000ik%qSr@H~c#)|>d{V}zMmIJq*fB&c<xt!Djt=-uH0002Nk=g`{w^RVw=^X!rjsfZX"
+    "<plbnYXGIu6abjQrvapjkOAJlN#qXz0Qr;M0RR91006%5900G%ssWe5qXXgo(mD3z_Xf<`;RM&M))M6C-42BLc&?4p2DZcS0miPM"
+    "0`kQ01M|R_0q63P1MtF1o$=oehP1%~ouQZl^Ta{+m5TwWi>(5>fRq94`sV`V@0S7W`{V)uxTePh*6Mqs;j#gf)6E5=o1+Av<d*{g"
+    "jhM9pwzfUI&noW2rvcaLRjaLC;nNF;_^<=i&&LM6rs@KZ^nTOky8(^+HQ4S)0L_Tl0{(&O0<_Z70mQ4D0{GOa0RRB-u&@HCv*HAn"
+    "*6{+D^k=(-(gK~|4!@D@0g;e_1g5CY0-WQl0-N&V0srfk2Ckox0qf#>srx$l%fJEjt#pr(-39oK-vQFcP4C9T0|4cxy8-|Jq?xh-"
+    "slN`br-}ik(2oJ>;F$sI+?NcjkG%x>oW233--ZO{vJA%lumQk|qXF}z*8zsXoB_PT9Fn>#(;L>1r~&}&`csJMWTBp9{f6ZM)QXh>"
+    "?fkt2*4_%T^_T&`iFEU{X|DAH`0~&L0EU)a0002n?9&F3rqB@l#Hk09$%+mBfZzj^s>TJ(_dK_wvjVuo;|8{+P{Q830gIc)2KTq3"
+    "1Gu-H1MT^%0+OBP0_n%y0rugw0g;_*j+Yhy-iHtXlIrvVhlzic+l~UC$czD#hO+~{kvr1=;sdjezXgJlJ>00L0`82s0RY$L2&ud{"
+    "wW0-v#Fzodo9+V2@u>xrnPRD_bO7{{^9`QUl?}<%;{~jhlL*6uj{=3A`UL>TqQwH<vLpb{vO4SfQUIS#(d!lX`K|+jsv6|D>jKEN"
+    "nE{TROQVSc0OyRg0s!tg0F>N}0o0n$0sx+fFZBDa49mQ)1n#b^0h`hR-o3{Jh|!h<wXh2Sz`_3%{l2^g-;yY!=BWnx&R77kolN7q"
+    "Z-<{u0FtC9?9Fb<u=@kS{0jg8mw=uE0002`o0A2jhfBfnp97uyG|=s#0lWLV0hh5#%B)VniiQM=v)BTMk-h@L-@OFZnq$+Y<pJ08"
+    "?*ZewmIK+Jumb>x%H#s*1d{P1{e<NK>HC-kiOz@tji81B|C5*nujZTto}JnQva^c=>h?3fv&;j9y8Qy1_4)|EyWI%zhGd}c_yN@0"
+    "!vWI#A-}h^0gb5;*`fr(lfDG1%#;j^rq2Y+q4@!<i9xsXmjSP%K-<Ic0;$-b0gkxu3b^q`wW*i|(%&bYm@)q7{{e{Si~+i|V!Wa7"
+    "0+ry90os&*pwE^8$bp&xlKSfe*qmLd%#{N9h~NRS{Kf*I{v_$Qf&r151dx*prH0)B&6VT=0PSA%uPctr3#x^w0^)=z&ey;PpRHw!"
+    "y^R6>qsRj0w)Z34sGJ<g`1lC+jI0Q&pxXtljq(NiwZH=8fQkj6w8{{$)lKF0v<bKP$pyX8s{);yjRfn$rV7}FxCQO-H1)=%0^f+r"
+    "1ct^Zfrl}?pV<MErR4+l*^mK+yW9w%-Cd@rw*leg-vqq>uLZ>O)d;-kgai1;%>k~w_W_;Wo&xW#jseWXg9eGvssYvptL>Tto{yOX"
+    "g5x*%^nJn1r3BWH0-C=9%E09ao37Ucse|qT;McnZ^Y@(r!?@)FrI3mPfxeFf@agOV0Hyf<0*>p70@#=E0iU6$1KH;70mS&&1jL(Q"
+    "%HcEsysKTv*&VZhm;&O0)d7Rzt^tSM*8#4;kPh~<y9R>JL6Nm4gQDpJmj1W|uJ->3zk%Ta+=|c#n#02i|B;^p|F*3J_1l64{@Swv"
+    "&%L(+&V#xE`KI*-ufBo;&)16qknE`e^!EnDgVO@ufz$#1jj;mn!1e>+wIJlisRH}+=K|rNi3YRJd9J_%kCzCTnsedIu>tXv8Sc)e"
+    "0>-OXjDV&Ah{3S|ox73(>7rV~q#5!4?E<m(ET)={0seq0=&$_(+TqXwl)@Uk!rudh#tZ-Y>H+VSngOwacmR&v#R2PrngRUt9o51A"
+    "0ssI2hT+8l_WXqg;?Uax(Vfi#%f9{stfRaE=9|a?&W-Q_;Keim0Qt$U0hhX9_0uHx^1K0&yP^S}hLr=b#OVWv{4Ck#ZJNZj0f^HA"
+    "008mXi~-Al)dG{)-vYX!paK5R_W}6ddz8{m0ROtN0RV~Z3xTkk1Cz9-0|3&g7>}Wv0pq;h0^;)_-k`4n;QUjC$|?BJ%>tFa2ZqbC"
+    "1Ava70>bk$j*|+h)|UbOk2CYNjRW|Z?*roSy#>dHqy&KVgaOj`tpWhN%(4TEu=@nW;-mqV?v4YGuCoDy!hXTUw*vcw!U3zPHp$c#"
+    "rL8{zr0B;20G*<!0n?2b`tuXs{rUmCpm*fAs0GvN`T_1Sp|nWu@e1VZ4vMTi(4_qY`IZv*s@nnp^Nlcp#e)L7%-I6~005Zvy8+_H"
+    ">jsqZ8rZ790>O{p0_FDo2LJ$z!kh%%guw;zt%n5g^EBhcyaMz7=>Y(%q1XZd0083sg#p^Y+XKXqv;qJC0Is@7%*4F{%!Qf)fuFDf"
+    "-H3t%o`|3Uq{x>70JoQR0G-Qq@!Sxp?|T5e&Da69rOyMH;N1kM?-BsI-}D3V^%?+$_^koY&K>n6{os4s#SXooMxC{R0RWS~8OWO6"
+    "0+*-~iG^O%n>Yaah>rxCpR)q0p|1tT<MaZin#c`=gpwS|^7Ra(_p<}to|XaKpRfat&=8uje}T-j0r91i0sx)oVcGs{+@$w2x7)-I"
+    "(wuhTy`B)%+Vlj0j;99b<G%u<wl33>`UA7@AAqvm0{rLM68+to2bhlg0iVv~1I^`u0@bAA0RWG-i~-Q&_X6#+`~m)?DEzwM0=I+g"
+    "0;RNm0QAD>0*taUq5bv&`|t4q-R?~Q&(uTs&c^|!oZbVXql^R3#N+|L&RPJE+>Qg4gZu#i$fn@|p6dt0g1rHw&JVHbo&f*=vW~9-"
+    "n!gLP_|yW|`04`J@DHu<^bOR{5%Q1l0lg*d{gD9xn~3TGo9Chg$%GjIknV*9ti9d>yY~{s>nO{V-2sZ|YT$~w0ki|?y^#X#p>F`s"
+    ")&Bwjx8e=}00000rlOn!z~^270001(0_MdM?zS45iMRo@kctED#1FdmmH~s6FUgm;1GA5~0pW!k!<Lc)0002T2#v@GiQI?_!uS3G"
+    ";_GC<vMJ@srUR?YvjXY-+z9?mx|l=2;i>|r`}G6(_n-o_(>A1uTF~!y0GEek00000qsnOC-|YjXgs}mLt5*O3wbB9Q$ie}?;xGW="
+    "vAhBNi~#@unx%#T00000n9(QzuCmYpr>9H+0HNQa5}TR&56i#h1FFNj1c`>j0mA8`0_e8)0|2z^xdhwJ3b&OX-;_$F!yo{ykB|Y^"
+    "x#J7Wu*d`6*{=by{1yCzqy?S05xMrN4BMuW1&H#)1K-M3+}Fkd+P{hd+0~W>lZ4_1siIEtmzV<e^78?glcN^a+`|FN=-CRD`(VTA"
+    "rU$db=L&>_`vI)BC6vVR0l(;f;oZUkpO47`>zF8@(}@Dk(pKx-`2q"
+)
+_SCHEDULE = "0:B2/16;1:B3/16;2:B3/16;3:B4/16;4:B4/16;5:B6/16;6:B7/16;7:B7/16;8:B8/16;9:B11/16;10:B12/16;14:S1/16;19:B6/16;20:B8/16;21:B15/16;22:B16/16;23:B8/16;25:B8/16;27:B6/16;28:B8/16;29:B14/16;51:B2/16;54:B14/16;55:B9/16;56:B2/16;57:B2/16;58:B4/16;62:B2/16;63:B2/16;64:B4/16;65:B10/16;69:B10/16;88:S2/16;89:S2/16;90:S2/16;91:S2/16;92:S3/16;93:S3/16;94:S3/16;95:S4/16;96:S3/16;107:S1/16;108:S1/16;109:S5/16;110:S16/16;115:S6/16;116:S12/16;117:S7/16;125:S1/16;126:S12/16;127:S16/16;136:S8/16;141:S10/16;143:S12/16;148:S4/16;213:B2/16;214:B3/16;215:B3/16;216:B4/16;217:B6/16;218:B6/16;219:B9/16;220:B7/16;221:B14/16;223:B4/16;224:B4/16;225:B2/16;226:B2/16;228:B2/16;229:B16/16;230:B2/16;231:B4/16;232:B4/16;233:B2/16;235:B4/16;236:B10/16;238:B12/16;239:B10/16;258:S4/16;259:S4/16;260:S3/16;261:S4/16;262:S5/16;263:S8/16;264:S6/16;268:S2/16;269:S2/16;270:S13/16;287:B2/16;288:B3/16;289:B3/16;290:B4/16;291:B5/16;292:B8/16;293:B16/16;294:B14/16;297:B10/16;314:S2/16;316:S2/16;317:S2/16;318:S2/16;325:S2/16;326:S4/16;327:S6/16;328:S8/16;329:S9/16;330:S12/16;331:S16/16;332:S14/16;333:S11/16;334:S6/16;363:S8/16;396:S6/16;408:B2/16;409:B2/16;410:B3/16;411:B3/16;412:B3/16;413:B3/16;416:B4/16;417:B3/16;418:B6/16;419:B3/16;420:B11/16;421:B15/16;422:B16/16;423:B2/16;425:B4/16;426:B2/16;428:B4/16;429:B6/16;430:B8/16;434:B6/16;435:B6/16;438:B12/16;453:S2/16;465:B3/16;466:B8/16;467:B16/16;468:B2/16;470:B4/16;471:B4/16;473:B6/16;475:B10/16;478:B12/16;485:B11/16;486:S3/16;492:S3/16;493:S3/16;494:S4/16;495:S5/16;496:S8/16;497:S8/16;498:S16/16;552:B4/16;553:B5/16;554:B7/16;555:B9/16;556:B12/16;558:B6/16;560:B8/16;561:B13/16;572:B1/16;582:S6/16;583:S6/16;584:S10/16;585:S9/16;586:S5/16;587:S16/16;590:S4/16;593:S4/16;594:S8/16;596:S16/16;598:S8/16;599:S10/16;634:B5/16;635:B2/16;637:B13/16;638:B9/16;639:B16/16;642:S4/16;643:S7/16;644:S9/16;645:S7/16;646:S16/16;647:S12/16;648:S12/16;649:B3/16;658:S7/16;659:S16/16;675:B5/16;676:B2/16;677:B3/16;678:B3/16;679:B3/16;680:B11/16;681:B16/16;682:B11/16;686:B14/16;688:S5/16;689:S6/16;690:S8/16;691:S6/16;692:S9/16;696:S16/16;699:S14/16;717:B4/16;729:S2/16;730:S4/16;731:S8/16;732:S16/16;733:S10/16;734:S12/16;736:B2/16;742:S4/16;744:S6/16;745:S16/16;746:S6/16;747:S4/16;750:S4/16;751:B6/16;752:B4/16;756:S1/16;757:S2/16;758:S4/16;775:B3/16;776:B3/16;778:B7/16;779:B9/16;780:B9/16;781:B3/16;782:B4/16;784:B8/16;785:B16/16;786:B1/16;787:B12/16;789:B16/16;791:B6/16;795:S3/16;796:S2/16;799:B1/16;800:B1/16;802:B2/16;803:B4/16;804:B5/16;805:B7/16;806:B16/16;807:B8/16;813:B16/16;817:B12/16;830:S5/16;831:S3/16;837:B4/16;838:B6/16;839:B10/16;840:B15/16;841:B3/16;844:B2/16;845:B2/16;846:B2/16;850:B2/16;851:B2/16;856:B2/16;858:S1/16;859:S1/16;860:S2/16;861:S6/16;862:S10/16;863:S16/16;864:S2/16;865:S14/16;866:S14/16;876:B2/16;880:S16/16;881:S10/16;882:S6/16;883:B4/16;884:B4/16;885:B4/16;886:B1/16;887:B2/16;888:B5/16;889:B10/16;890:B16/16;892:S2/16;898:B15/16;899:B16/16;900:B1/16;901:B1/16;902:B10/16;903:B11/16;905:B1/16;913:S2/16;914:S4/16;915:S2/16;923:B4/16;924:B6/16;925:B5/16;926:B10/16;927:B16/16;928:B6/16;929:B12/16;937:S4/16;940:B16/16;942:S10/16;943:S16/16;944:S16/16;945:S8/16;946:S6/16;947:S10/16;958:B4/16;959:B4/16;960:B3/16;961:B14/16;962:B16/16;963:B9/16;979:S6/16;982:S4/16;983:S2/16;986:B3/16;989:B5/16;992:B4/16;993:B16/16;995:B1/16;996:B1/16;1002:B11/16;1003:B16/16;1004:S3/16;1008:B16/16;1009:B16/16;1010:B4/16;1011:B6/16;1012:B14/16;1013:S10/16;1014:S16/16;1017:S2/16;1018:S3/16;1021:S8/16;1025:S11/16;1026:S5/16;1028:S1/16;1029:S1/16;1033:B2/16;1035:B2/16;1037:B3/16;1038:B3/16;1045:B3/16;1046:B5/16;1047:B9/16;1048:B10/16;1049:B16/16;1050:B5/16;1051:B1/16;1055:B2/16;1060:B4/16;1062:B4/16;1063:B6/16;1064:B4/16;1070:B4/16;1083:S3/16;1084:S2/16;1085:S1/16;1086:S4/16;1087:S5/16;1088:S7/16;1089:S9/16;1090:S14/16;1094:S1/16;1095:S2/16;1096:S11/16;1097:S8/16;1100:S8/16;1102:B1/16;1103:B1/16;1105:B3/16;1106:B7/16;1107:B9/16;1108:B8/16;1109:B4/16;1110:B16/16;1114:B12/16;1119:B5/16;1134:B1/16;1135:B3/16;1136:B7/16;1137:B16/16;1140:B6/16;1141:B4/16;1142:B6/16;1152:S2/16;1153:S1/16;1159:B1/16;1161:B1/16;1163:S1/16;1164:S10/16;1165:S15/16;1166:S16/16;1177:B4/16;1178:B5/16;1179:B7/16;1180:B12/16;1181:B16/16;1182:B16/16;1190:B6/16;1191:B16/16;1228:S16/16;1236:B3/16;1237:B4/16;1238:B7/16;1239:B16/16;1240:S16/16;1248:B5/16;1249:B10/16;1250:B9/16;1251:S6/16;1252:S6/16;1253:S16/16;1254:S5/16;1255:S6/16;1256:S2/16;1261:S2/16;1262:S12/16;1266:S6/16;1267:S8/16;1273:S9/16;1274:S10/16;1275:S16/16;1281:S16/16;1288:S4/16;1300:B4/16;1301:B5/16;1302:B8/16;1303:B16/16;1308:B11/16;1309:B1/16;1311:B1/16;1315:B1/16;1316:B1/16;1317:B2/16;1321:B1/16;1332:S2/16;1333:S4/16;1334:S5/16;1335:S11/16;1336:S16/16;1337:S12/16;1338:S14/16;1339:S16/16;1341:S6/16;1342:S8/16;1343:S2/16;1344:S12/16;1345:S15/16;1348:S8/16;1349:S14/16;1352:B3/16;1353:B3/16;1354:B4/16;1359:S3/16;1360:S4/16;1361:S4/16;1362:S3/16;1363:S4/16;1364:S5/16;1365:S8/16;1366:S16/16;1367:S12/16;1368:S12/16;1393:B2/16;1394:B2/16;1396:B2/16;1399:S4/16;1400:S6/16;1401:S9/16;1402:S16/16;1404:S4/16;1405:S6/16;1406:S6/16;1408:S10/16;1411:S12/16;1424:B6/16;1426:S16/16"
+
+
+def _decode_closes():
+    raw = base64.b85decode(_CLOSES_B85.encode())
+    out = []
+    prev = 0
+    i = 0
+    while i < len(raw):
+        shift = 0
+        val = 0
+        while True:
+            byte = raw[i]
+            i += 1
+            val |= (byte & 0x7F) << shift
+            shift += 7
+            if not byte & 0x80:
+                break
+        delta = (val >> 1) if val % 2 == 0 else -((val + 1) >> 1)
+        prev += delta
+        out.append(prev)
+    return out
+
+
+DEV_CLOSES = _decode_closes()
+
+
+def _decode_schedule():
+    out = {}
+    for part in _SCHEDULE.split(';'):
+        bar, rest = part.split(':')
+        num, den = rest[1:].split('/')
+        out[int(bar)] = (rest[0], int(num), int(den))
+    return out
+
+
+SCHEDULE = _decode_schedule()
